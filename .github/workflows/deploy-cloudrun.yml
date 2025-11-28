@@ -1,0 +1,29 @@
+name: Deploy to Cloud Run (Backend)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          service_account_key: ${{ secrets.GCP_SA_KEY }}
+          export_default_credentials: true
+
+      - name: Build and push image
+        run: |
+          gcloud builds submit --tag gcr.io/${{ secrets.GCP_PROJECT_ID }}/doc-assistant-backend .
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy doc-assistant-backend \
+            --image gcr.io/${{ secrets.GCP_PROJECT_ID }}/doc-assistant-backend \
+            --region ${{ secrets.GCP_REGION }} \
+            --platform managed \
+            --allow-unauthenticated
